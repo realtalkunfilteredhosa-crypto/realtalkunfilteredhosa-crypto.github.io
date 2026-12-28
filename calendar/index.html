@@ -147,20 +147,33 @@ The team at Real Talk: Unfiltered wanted to help make studying more efficient an
     $("slide-count").textContent = `${index + 1} of ${total}`;
   }
 
-  function stepTrack(dir) {
-    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-    if (maxScroll <= 1) return;
+  function getStepSize() {
+    const first = track.querySelector(".post-card");
+    if (!first) return 340;
+    const gap = parseFloat(getComputedStyle(track).gap) || 16;
+    return first.getBoundingClientRect().width + gap;
+  }
 
-    if (dir < 0 && track.scrollLeft <= 1) {
-      track.scrollTo({ left: maxScroll, behavior: "smooth" });
-    } else if (dir > 0 && track.scrollLeft >= maxScroll - 1) {
-      track.scrollTo({ left: 0, behavior: "smooth" });
+  function stepTrack(dir) {
+    if (track.children.length < 2) return;
+    const step = getStepSize();
+
+    if (dir < 0 && track.scrollLeft <= 2) {
+      const last = track.lastElementChild;
+      track.prepend(last);
+      track.scrollBy({ left: step, behavior: "instant" });
+      track.scrollBy({ left: -step, behavior: "smooth" });
+    } else if (dir > 0 && track.scrollLeft + track.clientWidth >= track.scrollWidth - 2) {
+      const first = track.firstElementChild;
+      track.scrollBy({ left: -step, behavior: "instant" });
+      track.append(first);
+      track.scrollBy({ left: step, behavior: "smooth" });
     } else {
-      track.scrollBy({ left: dir * 340, behavior: "smooth" });
+      track.scrollBy({ left: dir * step, behavior: "smooth" });
     }
   }
 
-  posts.forEach(p => {
+  function createCard(p) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "post-card";
@@ -177,8 +190,10 @@ The team at Real Talk: Unfiltered wanted to help make studying more efficient an
       show(0);
       viewer.showModal();
     };
-    track.append(card);
-  });
+    return card;
+  }
+
+  posts.forEach(p => track.append(createCard(p)));
 
   $("track-prev").onclick = () => stepTrack(-1);
   $("track-next").onclick = () => stepTrack(1);
