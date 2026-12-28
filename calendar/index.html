@@ -24,17 +24,162 @@
     </section>
     <section class="section" aria-labelledby="posts-heading">
   <div class="section-heading"><div><p class="eyebrow">Some of our work</p><h2 id="posts-heading">Browse through <em>our posts.</em></h2></div></div>
-  <div id="post-track" style="display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:12px;">
-    <img class="post-slide" src="/assets/post-study.png" alt="Part of post carousel explaining the Low Battery Study Method: match your workload to your energy, using small steps and short sessions.">
-    <img class="post-slide" src="/assets/post-schedule.png" alt="Post with a team photo asking “Whats our posting schedule?” and inviting people to find us on YouTube, TikTok and our website.">
-    <img class="post-slide" src="/assets/post-intro.jpeg" alt="Team introduction post for Deldar, with hobbies, goals and fun facts.">
-  </div>
+  <div id="post-track"></div>
   <div class="actions">
-    <button type="button" class="button secondary" onclick="document.getElementById('post-track').scrollBy({left:-340, behavior:'smooth'})">← Previous</button>
-    <button type="button" class="button" onclick="document.getElementById('post-track').scrollBy({left:340, behavior:'smooth'})">Next →</button>
+    <button type="button" class="button secondary" id="track-prev">← Previous</button>
+    <button type="button" class="button" id="track-next">Next →</button>
   </div>
+
+  <dialog id="post-viewer" aria-labelledby="viewer-title">
+    <button type="button" id="viewer-close" aria-label="Close post">✕</button>
+    <div class="viewer-media">
+      <img id="viewer-image" src="" alt="">
+      <div class="viewer-controls">
+        <button type="button" id="slide-prev" aria-label="Previous slide">←</button>
+        <span id="slide-count" aria-live="polite"></span>
+        <button type="button" id="slide-next" aria-label="Next slide">→</button>
+      </div>
+    </div>
+    <div class="viewer-text">
+      <h3 id="viewer-title"></h3>
+      <p id="viewer-caption"></p>
+      <a id="viewer-link" target="_blank" rel="noopener">View original post</a>
+    </div>
+  </dialog>
 </section>
+
 <style>
+  #post-track { display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:12px; }
+  .post-card { flex:0 0 min(320px,85%); height:420px; padding:0; border:0; background:none; cursor:zoom-in; scroll-snap-align:start; }
+  .post-card img { width:100%; height:100%; object-fit:contain; }
+  #post-viewer { width:min(1000px,94vw); max-height:92vh; padding:0; border:1px solid #0003; border-radius:12px; background:#fbf6ee; color:#222; overflow:auto; }
+  #post-viewer[open] { display:grid; grid-template-columns:3fr 2fr; }
+  #post-viewer::backdrop { background:#000b; }
+  .viewer-media { padding:16px; min-width:0; }
+  #viewer-image { display:block; width:100%; height:72vh; object-fit:contain; }
+  .viewer-controls { display:flex; justify-content:center; align-items:center; gap:16px; margin-top:12px; }
+  .viewer-controls button, #viewer-close { min-width:44px; min-height:44px; border:1px solid currentColor; border-radius:50%; background:#fbf6ee; color:inherit; cursor:pointer; }
+  .viewer-controls button:disabled { opacity:.3; cursor:default; }
+  .viewer-text { padding:64px 24px 24px; max-height:84vh; overflow-y:auto; overflow-wrap:anywhere; }
+  #viewer-caption { white-space:pre-line; }
+  #viewer-close { position:absolute; top:12px; right:12px; }
+  @media (max-width:700px) {
+    #post-viewer[open] { grid-template-columns:1fr; }
+    #viewer-image { height:55vh; }
+    .viewer-text { padding-top:8px; max-height:none; }
+  }
+</style>
+
+<script>
+(() => {
+  const posts = [
+    {
+      id: "maslach",
+      title: "The Maslach Model",
+      link: "https://www.instagram.com/p/DhTovhRkg7t/",
+      slides: ["Cover", "What burnout is", "Exhaustion", "Cynicism", "Reduced efficacy", "Asking for support", "Citation"],
+      caption: `The Maslach Model, what’s that?! 😮
+Today we (Real Talk Unfiltered) will be covering what the maslach model is and the importance of the model regarding your mental health, please use this to recognize key symptoms of burnout and you can always reach out to us for help 🫶 ˙⋆✮⋆˚࿔
+#fypageシ゚ #mentalhealthawarenessweek #burnout`
+    },
+    {
+      id: "protect",
+      title: "Protect sleep, food, water and cleanliness",
+      link: "https://www.instagram.com/p/DhRaO6dGu-J/",
+      slides: ["Cover", "Sleep", "Food", "Water", "Cleanliness", "You can’t pour from an empty cup", "Bibliography"],
+      caption: `Why is sleep, food, water, and cleanliness important?
+In Real Talk’s most recent post we detail why protecting these important factors are essential for your physical and mental well being, when school work gets hard please do not skip on these essential functions ˙⋆✮⋆˚࿔
+#mentalhealth #viral #academiclife #healingjourney #teenagers`
+    },
+    {
+      id: "unplug",
+      title: "How to actually unplug over break",
+      link: "https://www.instagram.com/p/DhYkO7pEjsP/",
+      slides: ["Cover", "Why “relax” is not enough", "Step 1: brain dump", "Step 2: study limits", "Step 3: days off", "Step 4: real rest", "Protect your break", "Bibliography"],
+      caption: `Here’s 4 practical ways you can actually unplug over this winter break!!!! ❤️ ❄️
+In the second part of this series Real Talk Unfiltered has gathered these practical strategies to help you unwind, for those who celebrate Christmas have a wonderful day and for those who don’t have a restful break, Real Talk Unfiltered is always open for DM’s and we post daily content ⋆˙❆
+
+sources (APA 7)
+Fatma AlAryani, & Zeidman, R. (n.d.). Avoiding productivity burnout and hitting reset over winter break - Columbia Spectator. Columbia Daily Spectator. Retrieved December 25, 2026, from https://www.columbiaspectator.com/spectrum/2021/12/06/avoiding-productivity-burnout-and-hitting-reset-over-winter-break/
+
+Hoffman, D. (2026, February 20). Who gets flexibility at work — And why? University of Alberta. Ualberta.Ca. https://www.ualberta.ca/
+
+Lane, M. (2025, December 8). Winter break: Rest, guilt, and finding balance. Teacher Talk | Therapy for Teachers. https://teachertalk.com/blog/winter-break-rest-guilt-and-finding-balance
+#fypageシ゚ #winter #rest`
+    },
+    {
+      id: "lazy",
+      title: "Laziness vs. burnout",
+      link: "https://www.instagram.com/realtalkunfiltered_hosa/p/DhdVXh3mgvM/",
+      slides: ["Cover", "Burnout", "Burnout continued", "Laziness", "Laziness continued", "What to remember", "Summary", "Bibliography"],
+      caption: `Are you being lazy or are you burnt out? ˚.⋆꒰১ ໒꒱⋆.˚
+Today Real Talk Unfiltered highlights the difference between the 2 so you truly understand what being lazy and how going through burnout feels like, and you can spot when you are in need of professional support. Remember it’s ok to not be ok, you can always reach out to us through email or DMs ˙⋆✮
+
+sources (APA 7)
+Dunham, L. (2023, November 10). Burnout vs. Laziness: What’s The Difference? https://www.andrews.edu/life/student-movement/issues/2023-11-10/pulse-burnout-vs-laziness-what-s-the-difference-.html
+
+LMRTeam. (2026, June 25). Caring isn’t the problem: Why you still can’t get started. Empowered Therapy. https://empoweredtherapy.org/burnout-vs-laziness/
+
+Burnout: Signs, causes, and how to recover | mental health America. (2025, March 24). Mental Health America. https://mhanational.org/resources/burnout-signs-causes-recover/
+
+Melnychuk, M. (2026, November 10). Depression, burnout, or laziness? How to tell the difference. VIVE Wellness. https://vivewellnesstherapy.com/blog/depression-burnout-or-laziness-how-to-tell-the-difference`
+    },
+    {
+      id: "battery",
+      title: "The Low-Battery Study Hack",
+      link: "https://www.instagram.com/realtalkunfiltered_hosa/p/DhOkbtGkhWu/",
+      slides: ["Cover", "What is it?", "When to use it", "How it works", "Different battery levels", "Remember", "Bibliography"],
+      caption: `THE Low Battery Study Hack?! 🤯
+The team at Real Talk: Unfiltered wanted to help make studying more efficient and helpful for your mental health, we scoured the internet and we found an effective study method designed for you, use this strategy to listen to your energy level. Please consider trying this out in exam season!!!! ✮˖⋆`
+    }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const track = $("post-track"), viewer = $("post-viewer");
+  const src = (p, i) => `/assets/posts/${p.id}-${i + 1}.jpg`;
+  let post, index = 0;
+
+  function show(i) {
+    index = Math.max(0, Math.min(i, post.slides.length - 1));
+    $("viewer-image").src = src(post, index);
+    $("viewer-image").alt = `${post.title}: ${post.slides[index]}`;
+    $("slide-count").textContent = `${index + 1} of ${post.slides.length}`;
+    $("slide-prev").disabled = index === 0;
+    $("slide-next").disabled = index === post.slides.length - 1;
+  }
+
+  posts.forEach(p => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "post-card";
+    card.setAttribute("aria-label", "Open post: " + p.title);
+    const img = document.createElement("img");
+    img.src = src(p, 0);
+    img.alt = "";
+    card.append(img);
+    card.onclick = () => {
+      post = p;
+      $("viewer-title").textContent = p.title;
+      $("viewer-caption").textContent = p.caption;
+      $("viewer-link").href = p.link;
+      show(0);
+      viewer.showModal();
+    };
+    track.append(card);
+  });
+
+  $("track-prev").onclick = () => track.scrollBy({ left: -340, behavior: "smooth" });
+  $("track-next").onclick = () => track.scrollBy({ left: 340, behavior: "smooth" });
+  $("slide-prev").onclick = () => show(index - 1);
+  $("slide-next").onclick = () => show(index + 1);
+  $("viewer-close").onclick = () => viewer.close();
+  viewer.onclick = e => { if (e.target === viewer) viewer.close(); };
+  viewer.onkeydown = e => {
+    if (e.key === "ArrowLeft") show(index - 1);
+    if (e.key === "ArrowRight") show(index + 1);
+  };
+})();
+</script>
   .post-slide { flex: 0 0 min(320px, 85%); width: min(320px, 85%); height: 420px; object-fit: contain; scroll-snap-align: start; }
 </style>
     <section class="section posting-schedule" aria-labelledby="schedule-heading">
