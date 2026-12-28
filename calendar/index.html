@@ -140,12 +140,24 @@ The team at Real Talk: Unfiltered wanted to help make studying more efficient an
   let post, index = 0;
 
   function show(i) {
-    index = Math.max(0, Math.min(i, post.slides.length - 1));
+    const total = post.slides.length;
+    index = ((i % total) + total) % total;
     $("viewer-image").src = src(post, index);
     $("viewer-image").alt = `${post.title}: ${post.slides[index]}`;
-    $("slide-count").textContent = `${index + 1} of ${post.slides.length}`;
-    $("slide-prev").disabled = index === 0;
-    $("slide-next").disabled = index === post.slides.length - 1;
+    $("slide-count").textContent = `${index + 1} of ${total}`;
+  }
+
+  function stepTrack(dir) {
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+    if (maxScroll <= 1) return;
+
+    if (dir < 0 && track.scrollLeft <= 1) {
+      track.scrollTo({ left: maxScroll, behavior: "smooth" });
+    } else if (dir > 0 && track.scrollLeft >= maxScroll - 1) {
+      track.scrollTo({ left: 0, behavior: "smooth" });
+    } else {
+      track.scrollBy({ left: dir * 340, behavior: "smooth" });
+    }
   }
 
   posts.forEach(p => {
@@ -168,8 +180,8 @@ The team at Real Talk: Unfiltered wanted to help make studying more efficient an
     track.append(card);
   });
 
-  $("track-prev").onclick = () => track.scrollBy({ left: -340, behavior: "smooth" });
-  $("track-next").onclick = () => track.scrollBy({ left: 340, behavior: "smooth" });
+  $("track-prev").onclick = () => stepTrack(-1);
+  $("track-next").onclick = () => stepTrack(1);
   $("slide-prev").onclick = () => show(index - 1);
   $("slide-next").onclick = () => show(index + 1);
   $("viewer-close").onclick = () => viewer.close();
