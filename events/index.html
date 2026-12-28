@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,7 +8,7 @@
   <meta name="theme-color" content="#fbf6ee">
   <title>Events | Real Talk: Unfiltered</title>
   <link rel="icon" href="/assets/logo.webp" type="image/webp">
-  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/site.css?v=calendar-schedule-10">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -15,14 +16,140 @@
 <main class="wrap" id="main">
     <div class="folio micro"><span><span class="spark" aria-hidden="true"></span> The Student Wellness Campaign</span><span>05 / Events</span></div>
     <section class="page-hero">
-      <div><p class="eyebrow">Campaign activities</p><h1>Our <em>events.</em></h1><p class="lede">A page for Real Talk: Unfiltered activities and ways to get involved.</p></div>
+      <div><p class="eyebrow">Campaign activities</p><h1>Our <em>events.</em></h1><p class="lede">Choose a day to see event photos, what we did and the impact it had.</p></div>
       <figure class="chapter-board tint-apricot">
       <figcaption class="board-label micro"><span class="spark" aria-hidden="true"></span></figcaption><svg class="orbit-art" viewBox="0 0 480 310" fill="none" aria-hidden="true" preserveAspectRatio="none"><ellipse cx="240" cy="150" rx="208" ry="99" transform="rotate(-19 240 150)" stroke="currentColor" stroke-dasharray="3 5"/><circle cx="56" cy="213" r="5" fill="currentColor"/><path d="M395 235h16m-8-8v16M92 57h16m-8-8v16" stroke="currentColor"/></svg>
       <img src="/assets/events-cover.webp" alt="">
       <span class="board-spark" aria-hidden="true"><span class="spark" aria-hidden="true"></span></span>
     </figure>
     </section>
-    <section class="section panel tint tint-apricot"><p class="eyebrow">Events board</p><h2>No events are listed yet.</h2><p>Have an idea for an activity that could help students talk about mental health or academic burnout? Send it through the feedback form.</p><div class="actions"><a class="button" href="/surveys/">Suggest an activity <span class="arrow" aria-hidden="true">↗</span></a><a class="button secondary" href="/calendar/">View the calendar <span class="arrow" aria-hidden="true">↗</span></a></div></section>
+<section class="section" aria-label="Events calendar">
+  <div class="schedule-layout">
+    <div class="calendar-panel">
+      <div class="calendar-toolbar">
+        <button class="calendar-nav" id="ev-prev-month" type="button" aria-label="Previous month">←</button>
+        <h3 id="ev-month" aria-live="polite"></h3>
+        <button class="calendar-nav" id="ev-next-month" type="button" aria-label="Next month">→</button>
+      </div>
+      <div class="ev-grid" aria-hidden="true"><b>Sun</b><b>Mon</b><b>Tue</b><b>Wed</b><b>Thu</b><b>Fri</b><b>Sat</b></div>
+      <div class="ev-grid" id="ev-days" role="group" aria-label="Choose a day"></div>
+      <p>★ Day with an event</p>
+    </div>
+    <aside class="schedule-detail" aria-live="polite">
+      <p class="eyebrow">Selected day</p>
+      <h3 id="ev-date"></h3>
+      <div id="ev-list"></div>
+    </aside>
+  </div>
+  <div class="actions"><a class="button" href="/surveys/">Suggest an activity</a><a class="button secondary" href="/calendar/">View the content calendar</a></div>
+</section>
+
+<style>
+  .ev-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center; }
+  .ev-grid b { padding:8px 0; border:1px solid #0004; font-size:.75rem; }
+  .ev-day { min-height:96px; padding:6px; border:1px solid #0004; background:#f8e8d2; color:inherit; font:inherit; text-align:right; display:flex; flex-direction:column; overflow:hidden; cursor:pointer; }
+  .ev-day:nth-child(even) { background:#e2e2e0; }
+  .ev-day[aria-pressed="true"] { outline:3px solid #222; outline-offset:-3px; }
+  .ev-day small { text-align:left; overflow-wrap:anywhere; }
+  .ev-item { margin-bottom:32px; }
+  .ev-photo { aspect-ratio:4/3; display:grid; place-items:center; border:2px dashed #0006; background:#fff8; }
+  .ev-photo img { width:100%; height:100%; object-fit:contain; min-height:0; }
+  .ev-controls { display:flex; justify-content:center; align-items:center; gap:16px; margin-top:8px; }
+  .ev-controls button { width:44px; height:44px; border:1px solid currentColor; border-radius:50%; background:#fbf6ee; color:inherit; cursor:pointer; }
+  @media (max-width:600px) { .ev-day { min-height:52px; } .ev-day small { display:none; } }
+</style>
+
+<script>
+(() => {
+  /* ADD EVENTS HERE. Copy the example, remove the two slashes, and edit it.
+     date is YYYY-MM-DD. Put photos in /assets/events/ */
+  const events = [
+    // { date: "2027-01-15", title: "Stress workshop",
+    //   photos: ["/assets/events/workshop-1.jpg", "/assets/events/workshop-2.jpg"],
+    //   description: "What happened at the event.",
+    //   impact: "How many students took part and what they learned." },
+  ];
+
+  const $ = id => document.getElementById(id);
+  const make = (tag, text, cls) => {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  };
+  const key = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  let selected = new Date();
+  let month = new Date(selected.getFullYear(), selected.getMonth(), 1);
+
+  function gallery(ev) {
+    const wrap = make("div"), frame = make("div", "", "ev-photo");
+    const photos = ev.photos || [];
+    wrap.append(frame);
+    if (!photos.length) { frame.textContent = "Event photos will appear here"; return wrap; }
+    const img = make("img"), count = make("span"), bar = make("div", "", "ev-controls");
+    let i = 0;
+    const show = n => {
+      i = (n + photos.length) % photos.length;
+      img.src = photos[i];
+      img.alt = `${ev.title}, photo ${i + 1}`;
+      count.textContent = `${i + 1} of ${photos.length}`;
+    };
+    const prev = make("button", "←"), next = make("button", "→");
+    prev.type = next.type = "button";
+    prev.setAttribute("aria-label", "Previous photo");
+    next.setAttribute("aria-label", "Next photo");
+    prev.onclick = () => show(i - 1);
+    next.onclick = () => show(i + 1);
+    frame.append(img);
+    bar.append(prev, count, next);
+    wrap.append(bar);
+    show(0);
+    return wrap;
+  }
+
+  function detail() {
+    $("ev-date").textContent = selected.toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    const found = events.filter(e => e.date === key(selected));
+    const list = found.length ? found : [{ title: "No event on this day", description: "Coming soon", impact: "Coming soon" }];
+    $("ev-list").replaceChildren(...list.map(ev => {
+      const item = make("div", "", "ev-item");
+      item.append(make("h4", ev.title), gallery(ev),
+        make("h4", "Short description"), make("p", ev.description),
+        make("h4", "Measurable impact"), make("p", ev.impact));
+      return item;
+    }));
+  }
+
+  function draw() {
+    const y = month.getFullYear(), m = month.getMonth();
+    $("ev-month").textContent = month.toLocaleDateString("en-CA", { month: "long", year: "numeric" });
+    const cells = [];
+    for (let i = 0; i < month.getDay(); i++) cells.push(make("span", "", "ev-day"));
+    for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+      const date = new Date(y, m, d);
+      const found = events.filter(e => e.date === key(date));
+      const b = make("button", "", "ev-day");
+      b.type = "button";
+      b.setAttribute("aria-label", date.toDateString() + (found.length ? ", has an event" : ""));
+      b.setAttribute("aria-pressed", key(date) === key(selected));
+      b.append(make("strong", (found.length ? "★ " : "") + d), ...found.map(e => make("small", e.title)));
+      b.onclick = () => { selected = date; draw(); };
+      cells.push(b);
+    }
+    $("ev-days").replaceChildren(...cells);
+    detail();
+  }
+
+  const step = n => {
+    month = new Date(month.getFullYear(), month.getMonth() + n, 1);
+    selected = month;
+    draw();
+  };
+  $("ev-prev-month").onclick = () => step(-1);
+  $("ev-next-month").onclick = () => step(1);
+  draw();
+})();
+</script>
   </main>
   <footer class="site-footer">
   <div class="wrap footer-main">
