@@ -23,7 +23,7 @@
     </figure>
     </section>
     <section class="section" aria-labelledby="posts-heading">
-  <div class="section-heading"><div><p class="eyebrow">Quick Access: Some of our work</p><h2 id="posts-heading">Browse through some <em> of our posts.</em></h2></div></div>
+  <div class="section-heading"><div><p class="eyebrow">Quick Access:Some of our work</p><h2 id="posts-heading">Browse through some <em> of our posts.</em></h2></div></div>
   <div id="post-track"></div>
   <div class="actions">
     <button type="button" class="button secondary" id="track-prev">← Previous</button>
@@ -34,6 +34,7 @@
     <button type="button" id="viewer-close" aria-label="Close post">✕</button>
     <div class="viewer-media">
       <img id="viewer-image" src="" alt="">
+      <video id="viewer-video" controls playsinline preload="none" hidden></video>
       <div class="viewer-controls">
         <button type="button" id="slide-prev" aria-label="Previous slide">←</button>
         <span id="slide-count" aria-live="polite"></span>
@@ -89,11 +90,33 @@
     #viewer-image { height:55vh; }
     .viewer-text { padding-top:8px; max-height:none; }
   }
+  #viewer-video { display:block; width:100%; height:72vh; object-fit:contain; }
+#viewer-image[hidden], #viewer-video[hidden], .viewer-controls[hidden] { display:none; }
+@media (max-width:700px) { #viewer-video { height:55vh; } }
 </style>
 
 <script>
 (() => {
   const posts = [
+        {
+      id: "burnout",
+      title: "Think you might have burnout?",
+      link: "https://www.instagram.com/realtalkunfiltered_hosa",
+      video: "/assets/posts/burnout-video.mp4",
+      slides: ["Video"],
+      caption: `Think you might have burnout?
+
+Don’t panic! It happens to the best of us, and you don’t have to push through it alone. Here’s what you can do right now:
+- Check the link in our bio: Visit our website for more info, quick coping strategies, and resources to point you toward the right support
+- Tell a trusted adult: Reach out to a parent, guardian, or teacher you feel comfortable talking to about how overwhelmed you’re feeling
+- Connect with your support system: Talk to your school guidance counselor or a teacher who specializes in mental health
+Give yourself permission to take a real break and step away from your screen
+
+Citations/References:
+Substance Abuse and Mental Health Services Administration. (2023, May 5). School and campus health. U.S. Department of Health and Human Services.
+
+#AcademicBurnout #TeenMentalHealth #StudentWellness #BurnoutRecovery #MentalHealthMatters #HOSA`
+    },
     {
       id: "maslach",
       title: "The Maslach Model",
@@ -145,6 +168,14 @@ The team at Real Talk: Unfiltered wanted to help make studying more efficient an
   let post, index = 0;
 
   function show(i) {
+        const video = $("viewer-video");
+    $("viewer-image").hidden = !!post.video;
+    video.hidden = !post.video;
+    document.querySelector(".viewer-controls").hidden = !!post.video;
+    if (post.video) {
+      if (video.getAttribute("src") !== post.video) video.src = post.video;
+      return;
+    }
     const total = post.slides.length;
     index = ((i % total) + total) % total;
     $("viewer-image").src = src(post, index);
@@ -266,6 +297,7 @@ const sets = 2;
   $("track-next").onclick = () => stepTrack(1);
   $("slide-prev").onclick = () => show(index - 1);
   $("slide-next").onclick = () => show(index + 1);
+    viewer.addEventListener("close", () => $("viewer-video").pause());
   $("viewer-close").onclick = () => viewer.close();
   viewer.onclick = e => { if (e.target === viewer) viewer.close(); };
   viewer.onkeydown = e => {
