@@ -221,8 +221,41 @@ The team at Real Talk: Unfiltered wanted to help make studying more efficient an
     return card;
   }
 
-  posts.forEach(p => track.append(createCard(p)));
+const sets = 2;
+  for (let s = 0; s < sets; s++) {
+    posts.forEach(p => track.append(createCard(p)));
+  }
 
+  function getSetWidth() {
+    const gap = parseFloat(getComputedStyle(track).gap) || 16;
+    let width = 0;
+    for (let i = 0; i < posts.length; i++) {
+      const card = track.children[i];
+      if (!card) break;
+      width += card.getBoundingClientRect().width + gap;
+    }
+    return width;
+  }
+
+  let adjustingScroll = false;
+
+  function wrapManualScroll() {
+    if (adjustingScroll || animating) return;
+    const setWidth = getSetWidth();
+    if (!setWidth) return;
+
+    if (track.scrollLeft <= 1) {
+      adjustingScroll = true;
+      track.scrollLeft += setWidth;
+      requestAnimationFrame(() => { adjustingScroll = false; });
+    } else if (track.scrollLeft >= setWidth) {
+      adjustingScroll = true;
+      track.scrollLeft -= setWidth;
+      requestAnimationFrame(() => { adjustingScroll = false; });
+    }
+  }
+
+  track.addEventListener("scroll", wrapManualScroll, { passive: true });
   $("track-prev").onclick = () => stepTrack(-1);
   $("track-next").onclick = () => stepTrack(1);
   $("slide-prev").onclick = () => show(index - 1);
